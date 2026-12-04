@@ -16,6 +16,29 @@ Follow the user's current request first. Preserve unrelated working-tree changes
 do not stage or commit files unless explicitly requested, and never rewrite user
 work merely to make the tree clean.
 
+## Three-agent development workflow
+
+When the user requests the three-agent workflow, the main chat coordinates the
+work with the project profiles `implementer` and `reviewer`. Each subagent follows
+its assigned brief without delegating further.
+
+1. Record the checkout, Git baseline, and any pre-existing changes. Give
+   `implementer` a brief with the goal, relevant paths, constraints, verifiable
+   acceptance criteria, and required checks. During implementation, only
+   `implementer` edits the task's files.
+2. Wait for implementation and checks to finish. Give `reviewer` the original
+   brief, baseline, and changed paths, including new files. Ask it to inspect the
+   resulting changes and verify the acceptance criteria independently. Keep the
+   checkout stable until the review finishes.
+3. Send blocking findings back to `implementer` with the location and expected
+   behavior. Wait for the fix and affected checks, then ask `reviewer` to review
+   the revised change. Repeat while the team can make progress.
+4. Verify the final change. Report completion once the acceptance criteria and
+   required checks pass and the reviewer confirms that no blocking findings
+   remain. Summarize the changes, checks, and remaining limitations. If a profile
+   cannot run or the team stops making progress, state the concrete blocker and
+   which part of the workflow is incomplete.
+
 ## Product and architecture
 
 AI Software Architect provides architecture guidance before implementation. The

@@ -37,6 +37,31 @@ uv run python tools/generate_third_party_notices.py
 git diff --exit-code
 ```
 
+## Three-agent development in Codex
+
+Open a new Codex chat rooted at the `ai-software-architect` Git checkout. Codex
+loads the project settings and profiles for a trusted checkout. For the default
+coordinator settings, select the model and reasoning effort below if your model
+picker overrides the project defaults.
+
+| Role | Model | Reasoning effort |
+| --- | --- | --- |
+| Coordinator in the main chat | `gpt-6.1-sol` | `low` |
+| `implementer` | `gpt-6.2-sol` | `medium` |
+| `reviewer` | `gpt-6.2-astra` | `high` |
+
+Set the coordinator default in [`.codex/config.toml`](.codex/config.toml).
+Set each subagent's model and effort in its profile under
+[`.codex/agents/`](.codex/agents/). The reviewer follows a read-only role
+instruction and inherits the main chat's permissions. The team is opt-in for
+repository development.
+
+> Use the three-agent workflow to implement [task]. Coordinate the work in this
+> chat and use the `implementer` and `reviewer` project profiles.
+
+The handoff, review, and correction rules are in
+[`AGENTS.md`](AGENTS.md#three-agent-development-workflow).
+
 ## Pull Requests
 
 - Keep each pull request focused.
