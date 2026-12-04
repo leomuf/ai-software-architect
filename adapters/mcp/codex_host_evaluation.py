@@ -21,7 +21,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -43,7 +43,7 @@ from .build_instructions import ROOT, build
 
 FIXTURES = {
     name: ROOT / f"shared/evaluations/mcp-prototype/codex-{name}.yaml"
-    for name in ("local-review-export", "context-loss", "two-active-reviews")
+    for name in ("local-review-export", "context-loss", "two-active-reviews", "service-restart")
 }
 SERVER_NAME = "architect_prototype"
 COHORT = "mcp-phase-0-anonymous-stateless-codex-diagnostic"
@@ -599,6 +599,7 @@ def run(output: Path, settings: Settings, executable: str, auth_root: Path) -> d
     fixture_path = FIXTURES[settings.scenario]
     fixture = yaml.safe_load(fixture_path.read_text("utf-8"))
     additional_checkpoint = seed_checkpoint(fixture, references.version)
+    restart_service = fixture.get("restart_service", False)
     (workspace / "README.md").write_text(
         "# Synthetic architecture host diagnostic\n", encoding="utf-8"
     )
@@ -616,6 +617,7 @@ def run(output: Path, settings: Settings, executable: str, auth_root: Path) -> d
         "fixture_sha256": digest(fixture_path.read_bytes()),
         "scenario": settings.scenario,
         "continuation_context": fixture["continuation_context"],
+        "service_restart_requested": restart_service,
         "additional_checkpoint_origin": "runner-seeded" if additional_checkpoint else None,
         "reference_version": references.version,
         "instruction_provenance": package,
@@ -667,7 +669,8 @@ def run(output: Path, settings: Settings, executable: str, auth_root: Path) -> d
             "disabled_external_skills": len(disabled),
             "legacy_campaign_ledger_used": False,
         }
-        with local_service(references) as endpoint:
+        with ExitStack() as service:
+            endpoint = service.enter_context(local_service(references))
             report["service_probe"] = probe(endpoint)
             config = isolated_config(workspace, endpoint, settings, disabled)
             (private_home / "config.toml").write_text(config, encoding="utf-8")
@@ -753,6 +756,25 @@ def run(output: Path, settings: Settings, executable: str, auth_root: Path) -> d
                     write_json(path, additional_checkpoint)
                     preserved_checkpoints[review_id] = digest(path.read_bytes())
                 write_json(evidence / "preserved-checkpoints.json", preserved_checkpoints)
+                if restart_service:
+                    service.close()
+                    restarted_endpoint = service.enter_context(local_service(references))
+                    restarted_probe = probe(restarted_endpoint)
+                    if restarted_probe["persistent_session_header"]:
+                        raise HostRunError("restart-service-returned-session-header")
+                    updated_config = isolated_config(
+                        workspace, restarted_endpoint, settings, disabled
+                    )
+                    (private_home / "config.toml").write_text(updated_config, encoding="utf-8")
+                    (evidence / "continuation-profile.toml").write_text(
+                        updated_config, encoding="utf-8"
+                    )
+                    report["service_restart"] = {
+                        "initial_service_stopped": True,
+                        "initial_endpoint": endpoint,
+                        "continuation_endpoint": restarted_endpoint,
+                        "continuation_probe": restarted_probe,
+                    }
                 print(f"Starting {fixture['continuation_context']} continuation.", flush=True)
                 continuation = capture_phase(
                     continuation_command(executable, settings, initial, fixture),
@@ -772,6 +794,14 @@ def run(output: Path, settings: Settings, executable: str, auth_root: Path) -> d
                 fresh_context=fixture["continuation_context"] == "fresh-chat",
                 preserved_checkpoints=preserved_checkpoints,
             )
+            if restart_service:
+                checks.append(
+                    {
+                        "name": "service-restarted-before-continuation",
+                        "passed": "service_restart" in report and continuation is not None,
+                        "evidence": "Fresh app passed anonymous discovery after the first stopped.",
+                    }
+                )
             report["checks"] = checks
             report["phases"] = [
                 {

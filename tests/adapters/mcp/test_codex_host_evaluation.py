@@ -139,10 +139,20 @@ def test_scenario_orchestration_uses_frozen_prompts_and_correct_chat_context(
     (auth_root / "auth.json").write_text('{"synthetic": true}', encoding="utf-8")
     output = tmp_path / "run"
     captures = []
+    lifecycle = []
 
     @contextmanager
     def fake_service(_: Any) -> Any:
-        yield "http://127.0.0.1:1234/mcp"
+        endpoint = f"http://127.0.0.1:{1234 + len(lifecycle)}/mcp"
+        lifecycle.append(("start", endpoint))
+        try:
+            yield endpoint
+        finally:
+            lifecycle.append(("stop", endpoint))
+
+    def fake_probe(endpoint: str) -> dict[str, Any]:
+        assert lifecycle[-1] == ("start", endpoint)
+        return {"authentication": "none", "persistent_session_header": False}
 
     def fake_run(argv: list[str], **_: Any) -> Any:
         stdout = (
@@ -170,6 +180,11 @@ def test_scenario_orchestration_uses_frozen_prompts_and_correct_chat_context(
             else frozen["fixture"]["continuation_prompt"]
         )
         captures.append(argv)
+        config = tomllib.loads((Path(environment["CODEX_HOME"]) / "config.toml").read_text("utf-8"))
+        assert config["mcp_servers"][runner.SERVER_NAME]["url"] == lifecycle[-1][1]
+        assert lifecycle[-1][0] == "start"
+        if name == "continuation" and scenario == "service-restart":
+            assert [action for action, _ in lifecycle] == ["start", "stop", "start"]
         initial, continuation, checkpoint = successful_evidence(workspace)
         path = workspace / ".ai-architect/.mcp-workflows" / f"{checkpoint['local_review_id']}.json"
         if name == "initial":
@@ -187,7 +202,7 @@ def test_scenario_orchestration_uses_frozen_prompts_and_correct_chat_context(
         }
 
     monkeypatch.setattr(runner, "local_service", fake_service)
-    monkeypatch.setattr(runner, "probe", lambda _: {"authentication": "none"})
+    monkeypatch.setattr(runner, "probe", fake_probe)
     monkeypatch.setattr(runner.subprocess, "run", fake_run)
     monkeypatch.setattr(runner, "capture_phase", fake_capture)
     monkeypatch.setattr(runner, "external_skill_paths", lambda _: [])
@@ -200,6 +215,16 @@ def test_scenario_orchestration_uses_frozen_prompts_and_correct_chat_context(
     assert "resume" not in captures[0]
     assert ("resume" in captures[1]) == (scenario == "local-review-export")
     assert report["semantic_review"]["status"] == "pending"
+    if scenario == "service-restart":
+        restart = report["service_restart"]
+        assert restart["initial_service_stopped"]
+        assert restart["initial_endpoint"] != restart["continuation_endpoint"]
+        assert any(
+            check["name"] == "service-restarted-before-continuation" and check["passed"]
+            for check in report["checks"]
+        )
+    else:
+        assert "service_restart" not in report
 
 
 @pytest.mark.parametrize(

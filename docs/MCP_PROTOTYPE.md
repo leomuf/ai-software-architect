@@ -158,6 +158,7 @@ Use the separate entry point for the synthetic two-phase host fixtures:
 .\scripts\run-codex-mcp-host-evaluation.ps1 -Model <available-cli-model> -ReasoningEffort xhigh -Speed standard
 .\scripts\run-codex-mcp-host-evaluation.ps1 -Model <available-cli-model> -ReasoningEffort xhigh -Scenario context-loss
 .\scripts\run-codex-mcp-host-evaluation.ps1 -Model <available-cli-model> -ReasoningEffort xhigh -Scenario two-active-reviews
+.\scripts\run-codex-mcp-host-evaluation.ps1 -Model <available-cli-model> -ReasoningEffort xhigh -Scenario service-restart
 ```
 
 Select an explicit model from the installed CLI's `codex debug models` catalog;
@@ -188,6 +189,16 @@ CSV-import checkpoint before continuation. That distractor is explicitly
 runner-seeded, validated against the canonical schema and frozen before the first
 model call; it is not evidence that the model created a second review. The user
 prompt selects the UI/domain review by topic, without supplying its local ID.
+
+`service-restart` uses the same fresh-chat workflow and stops the first loopback
+server before starting a new server with the same reference snapshot. It probes
+anonymous discovery on the new listener, configures only that endpoint for
+continuation, and records both endpoints and the second profile in the run
+evidence. The operation replaces the MCP application and its in-memory state
+within the runner process. It checks recovery with a local checkpoint and a
+complete draft request across that replacement.
+See [the service replacement diagnostic](mcp-prototype/codex-service-restart-diagnostic-2026-11-19.md)
+for the loopback verification and live Codex attempts.
 
 Deterministic checks inspect the
 native checkpoint read, actual MCP validation result, exact delivered JSON file,

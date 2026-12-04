@@ -770,6 +770,11 @@ six host targets and three OS targets in the later delivery matrix.
       execution, then require its bytes to remain unchanged while only the
       topic-selected review advances. Keep these unscored diagnostics distinct
       from forced compaction, service restart and repeated reliability cohorts.
+- [x] Add a separate `service-restart` Codex diagnostic. Stop the first loopback
+      service, start a fresh MCP application with the same reference snapshot,
+      verify anonymous discovery, and continue in a new chat from the existing
+      local checkpoint. The diagnostic replaces the application instance within
+      the runner process and leaves forced client compaction as a separate test.
 - [ ] Freeze models, versions, prompts, evidence rubric, latency/call budgets, and
       success criteria before scoring. Use at least five independent repetitions
       per diagnostic scenario per host. For the go/no-go cohort, require at least
@@ -786,7 +791,7 @@ six host targets and three OS targets in the later delivery matrix.
       block advertising that host/profile until its scope or controls are revised.
 
 Current evidence: 25 dedicated deterministic checks and the 425-test regression
-suite passed in the original prototype. The extended suite now passes 452 tests.
+suite passed in the original prototype. The extended suite now passes 453 tests.
 A separate real Codex CLI diagnostic completed comparison, a client-local
 checkpoint, natural short-reply resume and exact-byte draft export without legacy
 hooks; its 12 captured deterministic checks passed. Initial/continuation phases
@@ -803,6 +808,11 @@ server enforcement. The new two-review run passes all 16 checks under its change
 reference version, including unchanged distractor bytes and absence of local IDs
 from submitted artifacts. Preserve the failed attempt separately; see the
 [recovery evidence](../mcp-prototype/codex-recovery-diagnostics-2026-11-05.md).
+The separate [service replacement diagnostic](../mcp-prototype/codex-service-restart-diagnostic-2026-11-19.md)
+confirmed identical anonymous loopback exports across application replacement.
+Two live Codex attempts stopped before replacement when the Windows host could
+not write the initial local checkpoint. Live recovery on a replacement instance
+remains open.
 Repeated host cohorts, an agreed numerical cohort latency budget, the second
 host, Foundry and public deployment remain unverified; phase 0 is not complete.
 

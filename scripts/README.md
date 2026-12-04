@@ -15,7 +15,9 @@ and never updates the legacy exploratory performance ledger. See
 separate, synthetic real Codex diagnostic: comparison/checkpoint followed by a
 natural short-reply continuation and draft export. Select `-Scenario context-loss`
 for a new-chat recovery diagnostic or `-Scenario two-active-reviews` for topic-based
-selection with an unchanged runner-seeded distractor checkpoint. The default is
+selection with an unchanged runner-seeded distractor checkpoint. Select
+`-Scenario service-restart` to replace the running MCP application before
+fresh-chat continuation. The default is
 `local-review-export`. It uses an isolated temporary
 host profile, no legacy hooks, and the existing Codex login. Evidence stays under
 `.tmp/mcp-host/`; it never writes the legacy performance ledger. See the prototype

@@ -8,7 +8,7 @@ param(
     [ValidateSet('standard', 'fast')][string]$Speed = 'standard',
     [ValidateRange(1, 7200)][int]$TimeoutSeconds = 600,
     [ValidateRange(1, 500)][int]$MaxToolCalls = 50,
-    [ValidateSet('local-review-export', 'context-loss', 'two-active-reviews')]
+    [ValidateSet('local-review-export', 'context-loss', 'two-active-reviews', 'service-restart')]
     [string]$Scenario = 'local-review-export',
     [string]$OutputDirectory,
     [string]$CodexCommand = 'codex'
