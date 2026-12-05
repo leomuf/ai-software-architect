@@ -7,6 +7,10 @@ SPDX-License-Identifier: MIT
 
 Proposed on 2026-11-19.
 
+## Status
+
+Implemented for **v0.2.4**, the next planned release. [PR #66](https://github.com/leomuf/ai-software-architect/pull/66)
+
 ## Objective
 
 Give maintainers a consistent pull request format, a repeatable release-candidate
