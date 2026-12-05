@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Leonardo Muffato (AUTOSOFT Engineering - www.autosoft-engineering.de)
+# SPDX-License-Identifier: MIT
+
+interface:
+  display_name: "Prepare Release Candidate"
+  short_description: "Run candidate gates and assemble release evidence"
+policy:
+  allow_implicit_invocation: false

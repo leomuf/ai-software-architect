@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 # Project defaults for the coordinator in a new Codex chat.
-model = "gpt-6.1-sol"
-model_reasoning_effort = "low"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 
 [agents]
 enabled = true

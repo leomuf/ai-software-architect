@@ -4,7 +4,7 @@
 name = "implementer"
 description = "Implements and verifies a scoped change from the coordinator's brief."
 model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 
 developer_instructions = """
 Implement the assigned change in the coordinator's checkout. Follow the applicable

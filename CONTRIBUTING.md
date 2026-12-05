@@ -46,9 +46,9 @@ picker overrides the project defaults.
 
 | Role | Model | Reasoning effort |
 | --- | --- | --- |
-| Coordinator in the main chat | `gpt-6.1-sol` | `low` |
-| `implementer` | `gpt-6.2-sol` | `medium` |
-| `reviewer` | `gpt-6.2-astra` | `high` |
+| Coordinator in the main chat | `gpt-6.2-sol` | `medium` |
+| `implementer` | `gpt-6.2-sol` | `high` |
+| `reviewer` | `gpt-6.2-astra` | `xhigh` |
 
 Set the coordinator default in [`.codex/config.toml`](.codex/config.toml).
 Set each subagent's model and effort in its profile under
@@ -65,6 +65,10 @@ The handoff, review, and correction rules are in
 ## Pull Requests
 
 - Keep each pull request focused.
+- Follow the scoped title convention, for example `fix(codex): describe the fix`
+  or `docs(release): describe the update`.
+- Use the [pull request template](.github/pull_request_template.md). Report
+  local results, CI results for the tested commit, and checks still pending.
 - Add or update deterministic tests for mechanically verifiable behavior.
 - Update Gherkin scenarios and model fixtures when user-visible agent behavior
   changes.

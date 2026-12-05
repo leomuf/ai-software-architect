@@ -4,7 +4,7 @@
 name = "reviewer"
 description = "Independently reviews and verifies the current implementation against the original brief."
 model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
+model_reasoning_effort = "xhigh"
 
 developer_instructions = """
 Review the actual change in the coordinator's checkout against the original brief
