@@ -168,6 +168,10 @@ release evidence from an unmerged candidate commit.
 
 ## Prepare the Candidate Commit
 
+In a Codex session rooted at the repository, invoke
+[`$prepare-release-candidate`](../.agents/skills/prepare-release-candidate/SKILL.md)
+to coordinate the exact-commit gates, evidence, and maintainer handoffs below.
+
 Before building a release candidate:
 
 1. Update [`CHANGELOG.md`](../CHANGELOG.md).
@@ -575,9 +579,13 @@ Create a draft at [GitHub Releases](https://github.com/leomuf/ai-software-archit
 
 1. select and verify the `v<version>` tag and reviewed commit SHA;
 2. use the title `AI Software Architect v<version>`;
-3. attach the exact marketplace ZIP, `SHA256SUMS.txt`, and sanitized release
-   evidence when available;
-4. add release notes that accurately describe changes since the previous release;
+3. attach the verified marketplace ZIPs, the combined `SHA256SUMS.txt`, and sanitized
+   release evidence when available;
+4. use the [release notes template](release-notes-template.md) to describe changes
+   since the previous published release. In Codex,
+   [`$draft-release-notes`](../.agents/skills/draft-release-notes/SKILL.md)
+   prepares Markdown by default and can create or update a GitHub draft on an
+   explicit request;
 5. verify all assets and checksums, then publish the draft.
 
 Do not attach development caches, credentials, local paths, hidden reasoning, or

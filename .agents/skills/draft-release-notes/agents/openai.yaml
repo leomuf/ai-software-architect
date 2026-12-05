@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Leonardo Muffato (AUTOSOFT Engineering - www.autosoft-engineering.de)
+# SPDX-License-Identifier: MIT
+
+interface:
+  display_name: "Draft Release Notes"
+  short_description: "Draft public notes from verified release evidence"
+policy:
+  allow_implicit_invocation: false
