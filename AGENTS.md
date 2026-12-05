@@ -16,6 +16,71 @@ Follow the user's current request first. Preserve unrelated working-tree changes
 do not stage or commit files unless explicitly requested, and never rewrite user
 work merely to make the tree clean.
 
+## Three-agent development workflow
+
+When the user requests the three-agent workflow, the main chat coordinates the
+work with the project profiles `implementer` and `reviewer`. Each subagent follows
+its assigned brief without delegating further.
+
+1. Record the checkout, Git baseline, and any pre-existing changes. Give
+   `implementer` a brief with the goal, relevant paths, constraints, verifiable
+   acceptance criteria, and required checks. During implementation, only
+   `implementer` edits the task's files.
+2. Wait for implementation and checks to finish. Give `reviewer` the original
+   brief, baseline, and changed paths, including new files. Ask it to inspect the
+   resulting changes and verify the acceptance criteria independently. Keep the
+   checkout stable until the review finishes.
+3. Send blocking findings back to `implementer` with the location and expected
+   behavior. Wait for the fix and affected checks, then ask `reviewer` to review
+   the revised change. Repeat while the team can make progress.
+4. Verify the final change. Report completion once the acceptance criteria and
+   required checks pass and the reviewer confirms that no blocking findings
+   remain. Summarize the changes, checks, and remaining limitations. If a profile
+   cannot run or the team stops making progress, state the concrete blocker and
+   which part of the workflow is incomplete.
+
+When a proposed change touches repository instructions, agent profiles, or
+release skills, start the reviewer with the instructions and reviewer profile from
+the maintainer's trusted base commit. Use that checkout as the reviewer's
+instruction source and supply the proposed instructions and configuration as
+read-only diff material, including added files. Keep the reviewer's instruction
+context rooted in the trusted checkout. Ask the reviewer to cite the full base
+SHA and assess the proposed instructions as part of the review. If the session
+cannot isolate the trusted instructions from the proposed ones, report that the
+trusted-base review is pending.
+
+## Release handoff
+
+For a delegated release task, the coordinator assigns `release` one skill at a
+time and supplies the intended version, full candidate SHA, and applicable
+approvals. For candidate preparation, assign `$prepare-release-candidate` first.
+The release agent returns the artifact identity, gate results and evidence, and
+the decisions or checks still pending. The coordinator assigns the independent
+review to `reviewer` and obtains the maintainer's go/no-go decision.
+
+If the request also covers release notes, assign `$draft-release-notes` as a
+second task and include the reviewed evidence and any open checks. For a
+standalone or retrospective Markdown draft, assign `$draft-release-notes`
+directly and provide the available verified evidence.
+
+## Pull request workflow
+
+When drafting or opening a pull request, read
+[`.github/pull_request_template.md`](.github/pull_request_template.md) and fill
+its four sections from the branch diff and actual verification evidence, including
+when using a CLI or API. Distinguish local results, CI results for the tested SHA,
+and pending checks.
+
+Before opening the PR, verify the target repository and base branch, and the head
+repository, branch, and full commit SHA against the intended diff. Verify the
+remote head again immediately before opening and use a fork-qualified head for
+cross-fork PRs.
+
+Before changing a PR description, read the current body and edit a copy. Read
+the body again immediately before saving. If it changed, apply the intended edits
+to the latest body and preserve maintainer additions. If the edits conflict,
+resolve the conflict with the maintainer before saving.
+
 ## Product and architecture
 
 AI Software Architect provides architecture guidance before implementation. The
