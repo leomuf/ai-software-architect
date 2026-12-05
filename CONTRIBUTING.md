@@ -62,6 +62,15 @@ repository development.
 The handoff, review, and correction rules are in
 [`AGENTS.md`](AGENTS.md#three-agent-development-workflow).
 
+### Release tasks in Codex
+
+The `release` profile uses `gpt-6.2-sol` with `medium` reasoning effort. For a
+release that needs both steps, the coordinator assigns `$prepare-release-candidate`,
+sends the evidence to `reviewer` for independent review, then assigns
+`$draft-release-notes` with the reviewed evidence. For a standalone Markdown
+draft, ask the coordinator to assign `$draft-release-notes` directly.
+[Release handoff](AGENTS.md#release-handoff) · [Release runbook](docs/RELEASING.md)
+
 ## Pull Requests
 
 - Keep each pull request focused.
