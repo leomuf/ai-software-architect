@@ -49,6 +49,20 @@ SHA and assess the proposed instructions as part of the review. If the session
 cannot isolate the trusted instructions from the proposed ones, report that the
 trusted-base review is pending.
 
+## Release handoff
+
+For a delegated release task, the coordinator assigns `release` one skill at a
+time and supplies the intended version, full candidate SHA, and applicable
+approvals. For candidate preparation, assign `$prepare-release-candidate` first.
+The release agent returns the artifact identity, gate results and evidence, and
+the decisions or checks still pending. The coordinator assigns the independent
+review to `reviewer` and obtains the maintainer's go/no-go decision.
+
+If the request also covers release notes, assign `$draft-release-notes` as a
+second task and include the reviewed evidence and any open checks. For a
+standalone or retrospective Markdown draft, assign `$draft-release-notes`
+directly and provide the available verified evidence.
+
 ## Pull request workflow
 
 When drafting or opening a pull request, read

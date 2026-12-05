@@ -55,13 +55,14 @@ Keep a working copy of the
 [release evidence template](../../../docs/release-evidence-template.md) under
 the ignored `.tmp/` directory or outside the checkout, following the
 [evidence storage rules](../../../docs/RELEASING.md#record-release-evidence).
-For each gate, retain its status, evidence, and next action. Give the existing
-`reviewer` the full candidate SHA, package identity, fixture findings, and
-performance comparison for an independent check under
-[AGENTS.md](../../../AGENTS.md#three-agent-development-workflow). Follow the
-trusted-base instruction rule when that diff changes instructions. Report any
-unavailable review or verification as pending. The maintainer confirms manual
-results and records the go/no-go decision.
+For each gate, retain its status, evidence, and next action. Include the full
+candidate SHA, package identity, fixture findings, and performance comparison.
+When delegated, return this handoff to the coordinator. The coordinator sends
+it to `reviewer` for an independent check under
+[AGENTS.md](../../../AGENTS.md#release-handoff). Follow the trusted-base instruction
+rule when the proposed diff changes instructions. Report any unavailable review
+or verification as pending. The maintainer confirms manual results and records
+the go/no-go decision.
 
 Resolve the relevant PR head, merged commit, or release tag to its full commit
 SHA immediately before requesting review or approval and again when it returns.
