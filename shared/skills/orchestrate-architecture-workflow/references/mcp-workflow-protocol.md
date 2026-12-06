@@ -95,13 +95,17 @@ Present the recommendation for review; silence is not approval. A positive user
 reply is conversational evidence, not a server-verified acceptance record. Load
 canonical ADR/contract/context/handoff templates only when drafting. In this
 profile every ADR MUST remain `proposed`, including when the user likes it.
-The implementation plan is a draft tracing to proposed decisions. Ignore canonical
+Derive its visible status and revision from the frontmatter. Use the MCP template
+heading “Proposed decisions” (translated as appropriate) for the draft plan.
+Replace any inherited acceptance markers before submission. Ignore canonical
 wording about accepted records, Codex hooks, pre-write/post-write validation or
 atomic persistence in this profile. No application-source modification is allowed.
 
 Call `prepare_architecture_bundle` once with the complete self-contained file set
 and contract version 0.1.0. It validates canonical paths, all four artifact kinds,
-contract/schema and ADR references, filename/ID alignment, and likely secrets.
+contract/schema and ADR references, filename/ID alignment, likely secrets, and
+recognized acceptance markers in ADR status lines and plan headings. If a marker
+conflicts with draft status, correct the source and submit the complete bundle again.
 It returns the exact UTF-8 bytes with relative paths, sizes, hashes and bundle
 digest in the same response. No candidate is retained and no export token is issued.
 An identical request yields the same validation/export result; no idempotency key,

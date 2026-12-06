@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +24,11 @@ from ai_architect_schemas.mcp_workflow import (
 )
 
 from .artifact_paths import canonical_artifact_path
-from .artifacts import ArtifactCandidate, validate_artifact_bundle_candidates
+from .artifacts import (
+    ArtifactCandidate,
+    split_adr_frontmatter,
+    validate_artifact_bundle_candidates,
+)
 
 MAX_EXPORT_BYTES = 128 * 1024
 MAX_ARTIFACT_BYTES = 64 * 1024
@@ -33,6 +39,39 @@ MCP_MODULE_OVERLAY = (
     "canonical accepted/persistence and host-hook instructions. No verified approval or "
     "customer-local writes are provided by the server.\n\n"
 )
+MCP_TEMPLATE_REPLACEMENTS = {
+    "create-architecture-decisions/assets/adr-template.md": (
+        ("approved decision title", "proposed decision title"),
+        (
+            "Render the validated decision fields here without changing their meaning.",
+            "Render the visible status and revision from the frontmatter. For this profile use "
+            "`Proposed, revision 1.` (translate the label and use the actual revision). "
+            "Render the other validated fields without changing their meaning.",
+        ),
+    ),
+    "prepare-coding-handoff/assets/implementation-plan-template.md": (
+        ("## Accepted decisions", "## Proposed decisions"),
+        ("List governing ADRs and contract revision.", "List proposed ADRs and contract revision."),
+    ),
+}
+_ACCEPTED_ADR_STATUS = re.compile(
+    r"(?:status *: *)?"
+    r"(?:accepted|approved|akzeptiert|genehmigt|freigegeben)"
+    r"(?: *[,\u2013-] *(?:revision )?\d+)?[.!]?"
+)
+_ACCEPTED_PLAN_HEADINGS = {
+    "accepted decisions",
+    "approved decisions",
+    "akzeptierte entscheidungen",
+    "genehmigte entscheidungen",
+    "freigegebene entscheidungen",
+}
+_ATX_HEADING = re.compile(r"#{1,6}(?:[ \t]+(.*))?")
+_SETEXT_UNDERLINE = re.compile(r"(?:=+|-+)")
+_THEMATIC_BREAK = re.compile(r"(?:\*(?:[ \t]*\*){2,}|-(?:[ \t]*-){2,}|_(?:[ \t]*_){2,})")
+_MARKDOWN_FENCE = re.compile(r"`{3,}|~{3,}")
+_LIST_MARKER = re.compile(r"^(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
+_INLINE_FORMATTING = re.compile(r"(\*{1,3}|_{1,3}|`{1,3})([^*_`]+)\1")
 
 
 def canonical_json(value: object) -> str:
@@ -58,6 +97,7 @@ class ReferenceSnapshot:
     def __init__(self, root: Path) -> None:
         root = root.resolve(strict=True)
         self.contents: dict[str, str] = {}
+        self.source_sha256: dict[str, str] = {}
         modules = (
             "orchestrate-architecture-workflow",
             "conduct-architecture-interview",
@@ -75,12 +115,17 @@ class ReferenceSnapshot:
                 content = path.read_text("utf-8")
                 if len(content.encode()) > MAX_ARTIFACT_BYTES:
                     raise ValueError("oversized reference")
-                self.contents[path.relative_to(root).as_posix()] = content
+                resource_id = path.relative_to(root).as_posix()
+                self.source_sha256[resource_id] = digest(content.encode())
+                for original, draft in MCP_TEMPLATE_REPLACEMENTS.get(resource_id, ()):
+                    content = content.replace(original, draft)
+                self.contents[resource_id] = content
         if not all(f"{module}/SKILL.md" in self.contents for module in modules):
             raise ValueError("incomplete reference snapshot")
-        self.contents["protocol/local-workflow-checkpoint.schema.json"] = canonical_json(
-            LocalWorkflowCheckpoint.model_json_schema()
-        )
+        schema_id = "protocol/local-workflow-checkpoint.schema.json"
+        schema = canonical_json(LocalWorkflowCheckpoint.model_json_schema())
+        self.contents[schema_id] = schema
+        self.source_sha256[schema_id] = digest(schema.encode())
         self.version = digest(canonical_json([MCP_MODULE_OVERLAY, self.contents]).encode())
 
     def get(self, resource_id: str, version: str) -> dict[str, Any]:
@@ -101,6 +146,100 @@ class ReferenceSnapshot:
         )
 
 
+def _fence_opener(line: str, indent: str) -> tuple[str, int] | None:
+    list_indent = 0
+    list_marker = _LIST_MARKER.match(line)
+    if list_marker:
+        prefix = list_marker.group()
+        list_indent = len((indent + prefix).expandtabs(4))
+        marker_end = len(indent) + len(prefix.rstrip(" \t"))
+        if list_indent - marker_end > 4:
+            return None
+        line = line[list_marker.end() :]
+    marker = _MARKDOWN_FENCE.match(line)
+    if marker and (line[0] == "~" or "`" not in line[marker.end() :]):
+        return marker.group(), list_indent
+    return None
+
+
+def _visible_markdown_lines(lines: list[str]) -> Iterator[str]:
+    fence: tuple[str, int] | None = None
+    comment = False
+    for raw_line in lines:
+        if comment:
+            comment = "-->" not in raw_line
+            yield ""
+            continue
+        line = raw_line.lstrip(" \t")
+        indent = raw_line[: len(raw_line) - len(line)]
+        indent_columns = len(indent.expandtabs(4))
+        line = line.rstrip(" \t")
+        if fence:
+            delimiter, list_indent = fence
+            if line and indent_columns < list_indent:
+                # A nonblank line outside the list item ends its unclosed fence.
+                fence = None
+            else:
+                if (
+                    indent_columns <= list_indent + 3
+                    and line.startswith(delimiter)
+                    and not line.strip(delimiter[0])
+                ):
+                    fence = None
+                yield ""
+                continue
+        if indent_columns > 3:
+            yield ""
+            continue
+        if line.startswith("<!--"):
+            comment = "-->" not in line
+        else:
+            fence = _fence_opener(line, indent)
+            if fence is None:
+                yield line
+                continue
+        # An ignored block separates adjacent lines for Setext heading detection.
+        yield ""
+
+
+def _marker_text(line: str) -> str:
+    return " ".join(_INLINE_FORMATTING.sub(r"\2", line).casefold().split())
+
+
+def _has_conflicting_draft_status(candidate: ArtifactCandidate) -> bool:
+    if candidate.kind == "adr":
+        _, lines = split_adr_frontmatter(candidate.content)
+    elif candidate.kind == "implementation-plan":
+        lines = candidate.content.splitlines()
+    else:
+        return False
+
+    paragraph_line: str | None = None
+    for line in _visible_markdown_lines(lines):
+        atx = _ATX_HEADING.fullmatch(line)
+        heading = None
+        if atx:
+            heading = atx.group(1) or ""
+            without_closer = heading.rstrip("#")
+            if without_closer.endswith((" ", "\t")):
+                heading = without_closer.rstrip(" \t")
+        if candidate.kind == "adr":
+            status = heading if heading is not None else _LIST_MARKER.sub("", line, count=1)
+            if _ACCEPTED_ADR_STATUS.fullmatch(_marker_text(status)):
+                return True
+        elif heading is not None or _SETEXT_UNDERLINE.fullmatch(line):
+            heading_text = heading if heading is not None else paragraph_line
+            if heading_text and _marker_text(heading_text) in _ACCEPTED_PLAN_HEADINGS:
+                return True
+            paragraph_line = None
+        elif not line or _THEMATIC_BREAK.fullmatch(line):
+            paragraph_line = None
+        else:
+            # A Setext underline applies to the whole paragraph, not its last line.
+            paragraph_line = line if paragraph_line is None else ""
+    return False
+
+
 def prepare_draft(request: PrepareRequest) -> dict[str, Any]:
     """Validate/export exact submitted bytes without retaining them after the call."""
 
@@ -116,6 +255,12 @@ def prepare_draft(request: PrepareRequest) -> dict[str, Any]:
         tuple(candidates), require_complete=True, draft=True
     )
     assert bundle is not None
+    if any(_has_conflicting_draft_status(candidate) for candidate in candidates):
+        raise WorkflowFailure(
+            "draft-status-conflict",
+            "Render the ADR status from its proposed frontmatter and use proposed "
+            "decision headings in the implementation plan, then resubmit the bundle.",
+        )
     if bundle.contract.schema_version != ARTIFACT_VERSION or any(
         decision.schema_version != ARTIFACT_VERSION for decision in bundle.decisions
     ):

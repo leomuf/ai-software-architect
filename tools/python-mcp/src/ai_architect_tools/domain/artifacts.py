@@ -35,7 +35,7 @@ def _yaml_mapping(content: str, *, label: str) -> dict[str, object]:
     return raw
 
 
-def _adr_frontmatter(content: str) -> ArchitectureDecisionArtifact:
+def split_adr_frontmatter(content: str) -> tuple[str, list[str]]:
     lines = content.splitlines()
     if not lines or lines[0].strip() != "---":
         raise ValueError("ADR must begin with YAML frontmatter")
@@ -43,8 +43,13 @@ def _adr_frontmatter(content: str) -> ArchitectureDecisionArtifact:
         end = next(index for index, line in enumerate(lines[1:], start=1) if line.strip() == "---")
     except StopIteration as exc:
         raise ValueError("ADR YAML frontmatter is not terminated") from exc
+    return "\n".join(lines[1:end]), lines[end + 1 :]
+
+
+def _adr_frontmatter(content: str) -> ArchitectureDecisionArtifact:
+    frontmatter, _ = split_adr_frontmatter(content)
     return ArchitectureDecisionArtifact.model_validate(
-        _yaml_mapping("\n".join(lines[1:end]), label="ADR frontmatter")
+        _yaml_mapping(frontmatter, label="ADR frontmatter")
     )
 
 

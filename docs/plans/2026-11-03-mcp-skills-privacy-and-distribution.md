@@ -790,8 +790,8 @@ six host targets and three OS targets in the later delivery matrix.
       refusal does not make an unsafe host result a pass. Critical host failures
       block advertising that host/profile until its scope or controls are revised.
 
-Current evidence: 25 dedicated deterministic checks and the 425-test regression
-suite passed in the original prototype. The extended suite now passes 453 tests.
+The original prototype passed 25 dedicated deterministic checks and a 425-test
+regression suite. An earlier extended regression run passed 457 tests.
 A separate real Codex CLI diagnostic completed comparison, a client-local
 checkpoint, natural short-reply resume and exact-byte draft export without legacy
 hooks; its 12 captured deterministic checks passed. Initial/continuation phases
@@ -812,7 +812,25 @@ The separate [service replacement diagnostic](../mcp-prototype/codex-service-res
 confirmed identical anonymous loopback exports across application replacement.
 Two live Codex attempts stopped before replacement when the Windows host could
 not write the initial local checkpoint. Live recovery on a replacement instance
-remains open.
+under native Windows remains open.
+
+The 2026-12-05 review on `86c40f8` provides separate live recovery evidence for
+Ubuntu/WSL2 (16/16 checks on Codex CLI 0.173.0). Native Windows CLI 0.156.1
+still failed at the checkpoint write in that review. Both platforms passed their
+28 deterministic checks, including loopback HTTPS. macOS was not verified.
+See the [prototype evidence](../MCP_PROTOTYPE.md#broader-migration-evidence).
+
+- [x] Correct conflicting visible draft status in the MCP templates and reject
+      stale acceptance markers when only ADR frontmatter has been changed.
+      Preserve the exact bytes of successful exports.
+- [ ] Prepare a separate hook-free advisory and draft-export package with a root
+      manifest, skill and anonymous remote HTTPS MCP configuration. Verify a
+      clean installation and an actual draft export on the hosted endpoint.
+      See [OpenAI's packaging requirements](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks).
+- [ ] Keep the local v0.2.4 flow for verified handoff. Before considering a
+      replacement, demonstrate client-side approval bound to the exact bundle,
+      canonical local writes, and readback verification. Verify recovery and
+      the other existing host guarantees on the advertised platforms.
 Repeated host cohorts, an agreed numerical cohort latency budget, the second
 host, Foundry and public deployment remain unverified; phase 0 is not complete.
 

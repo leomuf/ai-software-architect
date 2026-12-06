@@ -237,6 +237,22 @@ and the official [Codex CLI](https://learn.chatgpt.com/docs/cli/reference) and
 
 ### Broader migration evidence
 
+The 2026-12-05 review on `86c40f8` recorded 28/28 deterministic checks on
+native Windows 11 and Ubuntu/WSL2, including loopback HTTPS. On WSL2 with
+Codex CLI 0.173.0, a new chat recovered the local checkpoint after server
+replacement and passed all 16 draft export checks. The native Windows run on
+CLI 0.156.1 stopped at the checkpoint write. macOS remains unverified on
+that commit. Different client versions and single runs do not establish
+platform parity or a performance comparison.
+
+The review found that editing only ADR frontmatter could leave accepted
+wording in the visible ADR and implementation plan. The MCP template projection
+now uses proposed wording and instructs the host to render the ADR status and
+revision from frontmatter. Draft preparation rejects recognized conflicting ADR
+status lines and plan headings with `draft-status-conflict`. The client can
+correct the source and resubmit. Successful exports still preserve the submitted
+bytes. The check covers recognizable markers rather than arbitrary prose.
+
 One real Codex CLI comparison/checkpoint/short-reply/export diagnostic now passes
 its deterministic checks. The separate agent semantic review, measurements and
 preserved startup/API failures are recorded in
@@ -268,10 +284,10 @@ The unscored diagnostic prompts and evidence rubric are versioned in
 
 Foundry live discovery, anonymous access and a nested tool call still require a
 provisioned cloud agent and reachable HTTPS endpoint. Schema inspection alone is
-not a Foundry pass. All six host targets and Windows/macOS/Linux compatibility
-cells remain planned; native Windows deterministic HTTPS is the implemented
-transport evidence. Public hosting, directory submission and all client/version/
-model workflow cells remain separate work.
+not a Foundry pass. The December 5 review verified deterministic loopback HTTPS
+on native Windows 11 and Ubuntu/WSL2. macOS, broader platform compatibility, and
+the six-host workflow matrix remain open. Public hosting and directory submission
+are separate work.
 
 | Old hook responsibility | New owner | Residual limit |
 | --- | --- | --- |

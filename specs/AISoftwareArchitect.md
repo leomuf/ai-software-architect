@@ -64,6 +64,10 @@ Host instructions MUST exclude local checkpoint IDs/paths and internal workflow
 history from outgoing artifact text, including source citations. This is
 instruction-guided minimization; server validation cannot prevent disclosure
 before receipt of arbitrary host-supplied text.
+The MCP draft templates derive visible ADR status and revision from frontmatter
+and identify the plan's decisions as proposed. Draft preparation MUST reject
+recognized acceptance markers in ADR status lines and plan headings. Successful
+draft exports MUST preserve the submitted artifact bytes.
 The service MUST NOT claim to verify workflow order, human acceptance or local
 persistence. Artifact transmission requires user permission and transient processing
 must be distinguished from storage; reference-only use needs no project data.

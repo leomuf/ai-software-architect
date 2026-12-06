@@ -32,7 +32,7 @@ def build(output: Path) -> dict[str, object]:
     output.mkdir(parents=True, exist_ok=True)
     overlay = MCP_MODULE_OVERLAY
     manifest: dict[str, object] = {}
-    for resource_id, source in snapshot.contents.items():
+    for resource_id, content in snapshot.contents.items():
         relative = packaged_path(resource_id)
         target = output / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -60,14 +60,14 @@ def build(output: Path) -> dict[str, object]:
                 + ")"
             )
 
-        text = re.sub(r"\(([^\s)]+)\)", rewrite_link, source)
+        text = re.sub(r"\(([^\s)]+)\)", rewrite_link, content)
         if resource_id.endswith("/SKILL.md"):
             # Reference modules are plain Markdown, never sibling public skills.
             text = overlay + text.split("---", 2)[2].lstrip()
         target.write_text(text, encoding="utf-8", newline="\n")
         manifest[relative] = {
             "source_id": resource_id,
-            "source_sha256": digest(source.encode()),
+            "source_sha256": snapshot.source_sha256[resource_id],
             "sha256": digest(target.read_bytes()),
         }
     entry = f"""---

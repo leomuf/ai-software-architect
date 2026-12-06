@@ -106,19 +106,46 @@ decision:
     ]
 
 
-def test_anonymous_full_export_preserves_exact_bytes(client: Any) -> None:
-    result = call(client, "prepare_architecture_bundle", dict(files=files()))
+@pytest.mark.parametrize("include_markdown_examples", [False, True], ids=["original", "examples"])
+def test_anonymous_full_export_preserves_exact_bytes(
+    client: Any, include_markdown_examples: bool
+) -> None:
+    candidate = files()
+    if include_markdown_examples:
+        candidate[1]["content"] = candidate[1]["content"].replace(
+            "  context: A small synthetic UI.", "  context: |\n    A prior label was\n    Accepted"
+        )
+        candidate[1]["content"] += (
+            "\n- **Status:** Proposed, revision 1.\r\n\r\n"
+            "````markdown\r\n```\r\n- **Status:** Accepted, revision 1.\r\n````\r\n\r\n"
+            "<!--\r\nStatus: Approved\r\n-->\r\n\r\n    Accepted\r\n"
+        )
+        candidate[3]["content"] += (
+            "\nProposed decisions\n==================\n\n"
+            "~~~markdown\n## Accepted  decisions\n\nAccepted decisions\n---\n~~~\n\n"
+            "    ## Accepted decisions\n\n<!--\n## Accepted decisions\n-->\n\n"
+            "Accepted decisions\n\nPrior example\nAccepted decisions\n==================\n\n"
+            "## Accepted decisions###\n"
+        )
+    result = call(client, "prepare_architecture_bundle", dict(files=candidate))
     assert result["ok"]
     assert result["data"]["server_retention"] == "none"
     assert result["data"]["workflow_verification"] == "not-performed"
     bundle = result["data"]["export"]
     assert bundle["status"] == "draft"
     assert bundle["acceptance"] == bundle["local_persistence"] == "unverified"
-    expected = {file["path"]: file["content"] for file in files()}
+    expected = {file["path"]: file["content"] for file in candidate}
     for file in bundle["files"]:
         assert file["content"] == expected[file["path"]]
         assert file["size_bytes"] == len(file["content"].encode())
         assert file["sha256"] == hashlib.sha256(file["content"].encode()).hexdigest()
+    assert bundle["manifest"] == [
+        {key: value for key, value in file.items() if key != "content"} for file in bundle["files"]
+    ]
+    manifest_bytes = json.dumps(
+        bundle["manifest"], sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    ).encode()
+    assert bundle["bundle_digest"] == hashlib.sha256(manifest_bytes).hexdigest()
 
 
 def test_retry_and_restart_need_no_server_state(references: ReferenceSnapshot) -> None:
@@ -133,6 +160,56 @@ def test_retry_and_restart_need_no_server_state(references: ReferenceSnapshot) -
         base_url="https://testserver",
     ) as restarted:
         assert call(restarted, "prepare_architecture_bundle", dict(files=files())) == result
+
+
+@pytest.mark.parametrize(
+    "example",
+    [
+        "- ```text\n  ## Accepted decisions\n  ```",
+        "10. ~~~markdown\n    ## Accepted decisions\n    ~~~",
+    ],
+    ids=["bullet", "ordered"],
+)
+def test_list_fence_plan_examples_still_export_exact_bytes(client: Any, example: str) -> None:
+    candidate = files()
+    plan = f"# Draft handoff\n\n{example}\n## Proposed decisions\n"
+    candidate[3]["content"] = plan
+    result = call(client, "prepare_architecture_bundle", dict(files=candidate))
+    assert result["ok"]
+    exported = next(
+        file for file in result["data"]["export"]["files"] if file["path"] == candidate[3]["path"]
+    )
+    assert exported["content"] == plan
+    assert exported["sha256"] == hashlib.sha256(plan.encode()).hexdigest()
+
+
+@pytest.mark.parametrize(
+    ("index", "visible_marker"),
+    [
+        (1, "## Status\n\nAccepted, revision 1."),
+        (1, "**Status: freigegeben**, Revision 1."),
+        (1, "- **Status:** Accepted, revision 1."),
+        (1, "Accepted - revision 1."),
+        (3, "## Accepted decisions"),
+        (3, "## Accepted  decisions"),
+        (3, "## **Approved** decisions ##"),
+        (3, "Accepted decisions\n------------------"),
+        (3, "Accepted decisions\r\n=================="),
+        (3, "* * *\nAccepted decisions\n------------------"),
+        (3, "- ```text\n  Example\n  ```\n## Accepted decisions"),
+        (3, "- ```text\n  Example\n## Accepted decisions"),
+    ],
+)
+def test_proposed_frontmatter_cannot_mask_accepted_markdown(
+    client: Any, index: int, visible_marker: str
+) -> None:
+    candidate = files()
+    candidate[index]["content"] += "\n" + visible_marker + "\n"
+    result = call(client, "prepare_architecture_bundle", dict(files=candidate))
+    assert not result["ok"]
+    assert result["error"]["code"] == "draft-status-conflict"
+    assert "export" not in result["data"]
+    assert visible_marker not in result["error"]["repair_hint"]
 
 
 @pytest.mark.parametrize(
